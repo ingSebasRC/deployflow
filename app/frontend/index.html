@@ -1,83 +1,65 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DeployFlow - Estado y despliegues</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeployFlow | Infrastructure & Deployment Monitor</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-mark">DF</span>
+  <main class="container">
+    <header class="header">
       <div>
         <h1>DeployFlow</h1>
-        <p>Panel de control de despliegues</p>
+        <p class="subtitle">Automated CI/CD & Service Health Monitor</p>
       </div>
-    </div>
-    <div class="topbar-meta">
-      <span id="last-update">Actualizando...</span>
-      <button id="refresh-btn" type="button">Actualizar</button>
-    </div>
-  </header>
+      <div id="status-badge" class="badge badge-loading">Verificando...</div>
+    </header>
 
-  <main class="layout">
-    <section class="panel">
-      <div class="panel-header">
-        <h2>Estado del sistema</h2>
-        <span id="health-badge" class="badge badge-neutral">Comprobando</span>
-      </div>
-      <div class="status-grid">
-        <article class="stat-card">
-          <span class="stat-label">API</span>
-          <strong id="api-status">—</strong>
-        </article>
-        <article class="stat-card">
-          <span class="stat-label">Base de datos</span>
-          <strong id="db-status">—</strong>
-        </article>
-        <article class="stat-card">
-          <span class="stat-label">Última comprobación</span>
-          <strong id="health-time">—</strong>
-        </article>
-      </div>
-      <p id="health-error" class="error-message" hidden></p>
+    <section class="grid">
+      <article class="card">
+        <span class="card-label">Versión Activa</span>
+        <strong id="active-version" class="card-value">--</strong>
+      </article>
+      <article class="card">
+        <span class="card-label">Base de Datos (MySQL)</span>
+        <strong id="db-status" class="card-value">--</strong>
+      </article>
+      <article class="card">
+        <span class="card-label">Entorno</span>
+        <strong id="environment" class="card-value">--</strong>
+      </article>
+      <article class="card">
+        <span class="card-label">Uptime del Contenedor</span>
+        <strong id="uptime" class="card-value">--</strong>
+      </article>
     </section>
 
     <section class="panel">
       <div class="panel-header">
-        <h2>Despliegues recientes</h2>
-        <span id="deployments-count" class="badge badge-neutral">0</span>
+        <h2>Historial de Despliegues</h2>
+        <button id="refresh-btn" class="btn">Actualizar</button>
       </div>
-      <div class="table-wrap">
+      <div class="table-wrapper">
         <table>
           <thead>
             <tr>
-              <th>Servicio</th>
-              <th>Versión</th>
+              <th>ID</th>
+              <th>Versión / Commit</th>
               <th>Entorno</th>
               <th>Estado</th>
-              <th>Fecha</th>
+              <th>Fecha (UTC)</th>
             </tr>
           </thead>
           <tbody id="deployments-body">
-            <tr><td colspan="5" class="empty">Cargando despliegues...</td></tr>
+            <tr>
+              <td colspan="5" class="empty">Cargando registros...</td>
+            </tr>
           </tbody>
         </table>
       </div>
-      <p id="deployments-error" class="error-message" hidden></p>
-    </section>
-
-    <section class="panel panel-actions">
-      <div class="panel-header">
-        <h2>Prueba del pipeline</h2>
-      </div>
-      <p class="hint">Dispara un error controlado en la API para validar las alertas.</p>
-      <button id="simulate-btn" class="danger" type="button">Simular fallo</button>
-      <p id="simulate-result" class="result" hidden></p>
     </section>
   </main>
-
   <script src="app.js"></script>
 </body>
 </html>

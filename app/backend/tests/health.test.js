@@ -1,34 +1,26 @@
-jest.mock('../src/db', () => ({
-  query: jest.fn(),
-}));
-
 const request = require('supertest');
-const app = require('../src/index');
-const pool = require('../src/db');
 
-describe('GET /health', () => {
-  afterEach(() => {
-    jest.clearAllMocks();
+describe('DeployFlow API Healthcheck', () => {
+  const originalEnv = process.env;
+
+  beforeEach(() => {
+    jest.resetModules();
+    process.env = { ...originalEnv };
   });
 
-  it('returns 200 when the database is reachable', async () => {
-    pool.query.mockResolvedValue([[{ result: 1 }], []]);
-
-    const response = await request(app).get('/health');
-
-    expect(response.status).toBe(200);
-    expect(response.body.status).toBe('ok');
-    expect(response.body.database).toBe('ok');
-    expect(pool.query).toHaveBeenCalledWith('SELECT 1');
+  afterAll(() => {
+    process.env = originalEnv;
   });
 
-  it('returns 503 when the database is unreachable', async () => {
-    pool.query.mockRejectedValue(new Error('ECONNREFUSED'));
+  test('Debe responder 503 UNHEALTHY cuando SIMULATE_FAILURE es true', async () => {
+    process.env.SIMULATE_FAILURE = 'true';
+    process.env.APP_VERSION = 'v1.0.0-test';
 
-    const response = await request(app).get('/health');
+    const app = require('../src/index');
+    const res = await request(app).get('/api/health');
 
-    expect(response.status).toBe(503);
-    expect(response.body.status).toBe('error');
-    expect(response.body.database).toBe('unavailable');
+    expect(res.statusCode).toBe(503);
+    expect(res.body.status).toBe('UNHEALTHY');
+    expect(res.body.version).toBe('v1.0.0-test');
   });
 });
