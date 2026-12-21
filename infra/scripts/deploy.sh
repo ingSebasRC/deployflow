@@ -1,79 +1,40 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ACTION="${1:-deploy}"
-ENVIRONMENT="${2:-dev}"
-COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.yml}"
-BACKEND_SERVICE="backend"
-IMAGE="deployflow-backend:latest"
-PREVIOUS_IMAGE="deployflow-backend:previous"
-STATE_FILE="${STATE_FILE:-./.deploy-state/previous-image.txt}"
+NEW_TAG=$1
+APP_DIR="/opt/deployflow"
+ENV_FILE="$APP_DIR/.env"
+COMPOSE_FILE="$APP_DIR/infra/docker-compose.prod.yml"
+HEALTH_URL="http://127.0.0.1:3000/api/health"
 
-log() {
-  printf '[deployflow] %s\n' "$*"
-}
+cd "$APP_DIR"
 
-fail() {
-  printf '[deployflow] ERROR: %s\n' "$*" >&2
-  exit 1
-}
+# 1. Guardar el tag actual antes de cambiar nada
+CURRENT_TAG=$(grep "^IMAGE_TAG=" "$ENV_FILE" | cut -d '=' -f2 || echo "initial")
+echo "[INFO] Versión actual: $CURRENT_TAG | Nueva versión: $NEW_TAG"
 
-compose() {
-  docker compose -f "$COMPOSE_FILE" "$@"
-}
+# 2. Actualizar IMAGE_TAG en .env y descargar las nuevas imágenes
+sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$NEW_TAG/" "$ENV_FILE"
+docker compose -f "$COMPOSE_FILE" pull backend frontend
+docker compose -f "$COMPOSE_FILE" up -d --remove-orphans
 
-save_previous_image() {
-  local current
-  current="$(docker image inspect "$IMAGE" --format '{{.Id}}' 2>/dev/null || true)"
-
-  if [[ -n "$current" ]]; then
-    mkdir -p "$(dirname "$STATE_FILE")"
-    docker tag "$current" "$PREVIOUS_IMAGE"
-    printf '%s\n' "$PREVIOUS_IMAGE" > "$STATE_FILE"
-    log "previous image saved as $PREVIOUS_IMAGE"
-  else
-    log "no current image found; rollback will be unavailable"
-    rm -f "$STATE_FILE"
+# 3. Verificar salud de la API (10 intentos x 3s = 30s)
+echo "[INFO] Verificando salud en $HEALTH_URL..."
+for i in {1..10}; do
+  STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$HEALTH_URL" || echo "000")
+  if [ "$STATUS" == "200" ]; then
+    echo "[SUCCESS] Despliegue exitoso. Versión $NEW_TAG activa."
+    docker image prune -f > /dev/null 2>&1
+    exit 0
   fi
-}
+  echo "[WAIT] Intento $i/10: HTTP $STATUS. Esperando 3s..."
+  sleep 3
+done
 
-wait_for_health() {
-  local attempt
-  for attempt in $(seq 1 30); do
-    if curl -fsS http://localhost:3000/health > /dev/null 2>&1; then
-      log "health check passed"
-      return 0
-    fi
-    sleep 2
-  done
-  fail "health check failed after 60 seconds"
-}
+# 4. Rollback automático si falla
+echo "[ERROR] Healthcheck falló para $NEW_TAG. Ejecutando rollback a $CURRENT_TAG..."
+sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$CURRENT_TAG/" "$ENV_FILE"
+docker compose -f "$COMPOSE_FILE" up -d --remove-orphans
 
-deploy() {
-  save_previous_image
-  compose build "$BACKEND_SERVICE"
-  compose up -d --force-recreate "$BACKEND_SERVICE"
-  wait_for_health
-  log "deployment to $ENVIRONMENT finished"
-}
-
-rollback() {
-  [[ -f "$STATE_FILE" ]] || fail "no previous version recorded; nothing to roll back"
-
-  docker tag "$PREVIOUS_IMAGE" "$IMAGE"
-  compose up -d --force-recreate --no-deps "$BACKEND_SERVICE"
-  wait_for_health
-  log "rollback in $ENVIRONMENT finished"
-}
-
-case "$ACTION" in
-  deploy)
-    deploy
-    ;;
-  rollback)
-    rollback
-    ;;
-  *)
-    fail "unknown action '$ACTION' (use 'deploy' or 'rollback')"
-    ;;
-esac
+echo "[ROLLBACK] Restaurado a la versión estable: $CURRENT_TAG"
+exit 1
