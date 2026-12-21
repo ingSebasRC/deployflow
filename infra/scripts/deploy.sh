@@ -15,8 +15,8 @@ echo "[INFO] Versión actual: $CURRENT_TAG | Nueva versión: $NEW_TAG"
 
 # 2. Actualizar IMAGE_TAG en .env y descargar las nuevas imágenes
 sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$NEW_TAG/" "$ENV_FILE"
-docker compose -f "$COMPOSE_FILE" pull backend frontend
-docker compose -f "$COMPOSE_FILE" up -d --remove-orphans
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" pull backend frontend
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --remove-orphans
 
 # 3. Verificar salud de la API (10 intentos x 3s = 30s)
 echo "[INFO] Verificando salud en $HEALTH_URL..."
@@ -34,7 +34,7 @@ done
 # 4. Rollback automático si falla
 echo "[ERROR] Healthcheck falló para $NEW_TAG. Ejecutando rollback a $CURRENT_TAG..."
 sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$CURRENT_TAG/" "$ENV_FILE"
-docker compose -f "$COMPOSE_FILE" up -d --remove-orphans
+docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" up -d --remove-orphans
 
 echo "[ROLLBACK] Restaurado a la versión estable: $CURRENT_TAG"
 exit 1
