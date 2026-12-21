@@ -17,7 +17,8 @@ const pool = mysql.createPool({
   password: process.env.DB_PASSWORD || 'secret',
   database: process.env.DB_NAME || 'deployflow_db',
   waitForConnections: true,
-  connectionLimit: 10
+  connectionLimit: 10,
+  allowPublicKeyRetrieval: true
 });
 
 // Registrar automáticamente cada arranque exitoso de versión
