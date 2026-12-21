@@ -29,7 +29,7 @@ jobs:
       - name: Install backend dependencies & run tests
         working-directory: ./app/backend
         run: |
-          npm ci
+          npm install
           npm test
 
       - name: Log in to GitHub Container Registry (GHCR)
