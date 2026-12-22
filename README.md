@@ -64,14 +64,19 @@ deployflow/
 ### 1. Estado saludable en producción (`SYSTEM HEALTHY`)
 
 Dashboard conectado a MySQL 8.0, mostrando la versión activa (`06d07db`), el entorno `production`, el uptime del contenedor y el historial automático de despliegues registrados.
+![SYSTEM HEALTHY](docs/HEALTHY.PNG)
+
 
 ### 2. Detección de fallo (`UNHEALTHY`)
 
 Comportamiento del monitor cuando la variable `SIMULATE_FAILURE=true` fuerza una respuesta degradada (`HTTP 503`) en el endpoint `/api/health`.
+![UNHEALTHY](docs/UNHEALTHY.PNG)
 
 ### 3. Rollback automático en GitHub Actions
 
 Ejecución real del script `deploy.sh`: tras 10 intentos fallidos recibiendo `HTTP 503`, el pipeline revierte automáticamente a la versión estable anterior, confirma que `deployflow-db` permanece saludable y finaliza con código de error `1` para alertar del incidente.
+![UNHEALTHY](docs/ROLLBACK.PNG)
+
 
 ## Configuración y Despliegue
 
